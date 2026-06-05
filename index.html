@@ -3,125 +3,207 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>CosmicKarts.io | Next-Gen Build</title>
+    <title>CosmicKarts.io | Arcade Edition</title>
     <style>
         :root {
-            --glass-bg: rgba(6, 6, 20, 0.7);
-            --glass-border: rgba(0, 243, 255, 0.2);
+            --glass-bg: rgba(10, 10, 26, 0.85);
+            --glass-border: #00f3ff;
             --neon-blue: #00f3ff;
             --neon-pink: #ff007f;
             --neon-green: #39ff14;
+            --neon-orange: #ffaa00;
+            --neon-purple: #b026ff;
         }
         body, html {
             margin: 0; padding: 0; overflow: hidden;
-            width: 100%; height: 100%; background: #020205;
-            font-family: 'Courier New', Courier, monospace; font-weight: bold;
-            user-select: none;
+            width: 100%; height: 100%; background: #050510;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            user-select: none; color: #fff;
         }
-        canvas { display: block; width: 100vw; height: 100vh; }
+        canvas { display: block; width: 100vw; height: 100vh; position: absolute; z-index: 1; }
 
-        /* Next-Gen Glassmorphic Interface Layout */
-        #ui-layer {
+        /* Full Screen Overlay Master Styles */
+        .screen-overlay {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-            pointer-events: none; box-sizing: border-box; padding: 25px;
-            display: grid;
-            grid-template-columns: 280px 1fr 300px;
-            grid-template-rows: 120px 1fr 100px;
+            z-index: 10; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            background: radial-gradient(circle, rgba(15,15,35,0.4) 0%, rgba(5,5,15,0.9) 100%);
+            backdrop-filter: blur(8px);
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+        .hidden { opacity: 0; pointer-events: none; transform: scale(1.05); }
+
+        /* Glassmorphic Central Terminal Boxes */
+        .menu-box {
+            background: var(--glass-bg);
+            border: 2px solid var(--neon-blue);
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.3), inset 0 0 15px rgba(0, 243, 255, 0.1);
+            border-radius: 12px; padding: 40px; width: 400px;
+            text-align: center; display: flex; flex-direction: column; gap: 20px;
+        }
+        
+        h1 {
+            font-size: 42px; margin: 0; font-weight: 900; letter-spacing: 3px;
+            text-transform: uppercase; background: linear-gradient(45deg, #00f3ff, #ff007f);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 10px rgba(0,243,255,0.5));
+        }
+
+        /* High-Gloss Interaction Elements */
+        .btn {
+            background: transparent; border: 2px solid var(--neon-pink);
+            color: #fff; padding: 14px 28px; font-size: 16px; font-weight: bold;
+            text-transform: uppercase; letter-spacing: 2px; border-radius: 6px;
+            cursor: pointer; transition: all 0.2s ease;
+            box-shadow: 0 0 10px rgba(255, 0, 127, 0.2);
+        }
+        .btn:hover {
+            background: var(--neon-pink);
+            box-shadow: 0 0 25px var(--neon-pink);
+            transform: translateY(-2px);
+        }
+        .btn-blue { border-color: var(--neon-blue); box-shadow: 0 0 10px rgba(0, 243, 255, 0.2); }
+        .btn-blue:hover { background: var(--neon-blue); box-shadow: 0 0 25px var(--neon-blue); color: #000; }
+
+        /* Customization Interface Elements */
+        .input-group { display: flex; flex-direction: column; text-align: left; gap: 8px; }
+        .input-group label { font-size: 12px; letter-spacing: 1px; color: #889; text-transform: uppercase; }
+        .input-main {
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.2);
+            padding: 12px; border-radius: 6px; color: #fff; font-size: 16px; outline: none;
+            transition: border-color 0.2s;
+        }
+        .input-main:focus { border-color: var(--neon-blue); }
+
+        .color-picker { display: flex; justify-content: space-between; margin: 10px 0; }
+        .color-swatch {
+            width: 45px; height: 45px; border-radius: 50%; cursor: pointer;
+            border: 3px solid transparent; transition: transform 0.2s, border-color 0.2s;
+        }
+        .color-swatch:hover { transform: scale(1.15); }
+        .color-swatch.selected { border-color: #fff; transform: scale(1.1); box-shadow: 0 0 15px currentColor; }
+
+        /* HUD Live Overlay Design Layout */
+        #hud-layer {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 5; pointer-events: none; box-sizing: border-box; padding: 20px;
+            display: grid; grid-template-columns: 260px 1fr 280px;
+            grid-template-rows: 100px 1fr 80px;
             grid-template-areas: 
                 "stats center leaderboard"
                 ". . ."
                 "controls . inventory";
         }
-        .panel {
-            background: var(--glass-bg);
-            border: 1px solid var(--glass-border);
-            border-radius: 4px; padding: 15px; color: #fff;
-            backdrop-filter: blur(12px);
-            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        .hud-panel {
+            background: rgba(6, 6, 20, 0.75); border: 1px solid rgba(0, 243, 255, 0.2);
+            border-radius: 8px; padding: 15px; backdrop-filter: blur(10px);
         }
-        #panel-stats { grid-area: stats; display: flex; flex-direction: column; gap: 8px; }
-        #panel-leaderboard { grid-area: leaderboard; }
-        #panel-inventory { grid-area: inventory; display: flex; align-items: center; justify-content: space-between; }
-        #panel-controls { grid-area: controls; font-size: 11px; color: #677; border-color: rgba(255,255,255,0.05); }
+        #hud-stats { grid-area: stats; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+        #hud-leaderboard { grid-area: leaderboard; }
+        #hud-inventory { grid-area: inventory; display: flex; align-items: center; justify-content: space-between; }
+        #hud-controls { grid-area: controls; font-size: 11px; color: #aaa; border-color: rgba(255,255,255,0.1); }
 
-        .stat-line { display: flex; justify-content: space-between; font-size: 14px; }
-        .blue-glow { color: var(--neon-blue); text-shadow: 0 0 8px var(--neon-blue); }
-        .pink-glow { color: var(--neon-pink); text-shadow: 0 0 8px var(--neon-pink); }
+        .row { display: flex; justify-content: space-between; }
+        .neon-txt-blue { color: var(--neon-blue); text-shadow: 0 0 5px var(--neon-blue); }
+        .neon-txt-pink { color: var(--neon-pink); text-shadow: 0 0 5px var(--neon-pink); }
         
-        /* Live Leaderboard Rows */
-        .leaderboard-list { margin-top: 10px; display: flex; flex-direction: column; gap: 5px; font-size: 12px; }
-        .leaderboard-row { display: flex; justify-content: space-between; padding: 2px 0; }
-        .leaderboard-row.player { color: var(--neon-blue); }
+        .lbl-list { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+        .lbl-row { display: flex; justify-content: space-between; padding: 2px 0; }
+        .lbl-row.is-player { color: var(--neon-blue); font-weight: bold; }
 
-        /* Item Weapon display slot */
-        .weapon-indicator {
-            width: 60px; height: 40px; border: 2px solid #344;
-            display: flex; align-items: center; justify-content: center; font-size: 12px;
+        .inv-slot {
+            width: 70px; height: 35px; border: 1px solid #445;
+            display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold;
         }
-        .weapon-indicator.loaded {
-            border-color: var(--neon-green); color: var(--neon-green);
-            text-shadow: 0 0 5px var(--neon-green);
-            animation: pulse 1.5s infinite alternate;
-        }
-        @keyframes pulse { from { opacity: 0.6; } to { opacity: 1; } }
+        .inv-slot.loaded { border-color: var(--neon-green); color: var(--neon-green); text-shadow: 0 0 5px var(--neon-green); }
 
-        /* 3D World Space Label Layers (Health Bars mapped above ships) */
+        /* Floating 3D Text Tag Container */
         .world-label {
             position: absolute; transform: translate(-50%, -100%);
-            color: white; font-size: 11px; pointer-events: none;
+            color: white; font-size: 11px; font-weight: bold; pointer-events: none; z-index: 2;
             display: flex; flex-direction: column; align-items: center; gap: 3px;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.8);
         }
-        .health-bar-container { width: 50px; height: 5px; background: #200; border: 1px solid #400; }
-        .health-bar-fill { height: 100%; background: var(--neon-pink); width: 100%; transition: width 0.1s ease; }
-        .health-bar-fill.player-bar { background: var(--neon-blue); }
+        .hp-container { width: 45px; height: 4px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2); }
+        .hp-fill { height: 100%; background: var(--neon-pink); width: 100%; }
+        .hp-fill.is-player { background: var(--neon-blue); }
     </style>
     <script type="importmap">
         {
-            "imports": {
-                "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
-            }
+            "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" }
         }
     </script>
 </head>
 <body>
 
-    <div id="labels-container"></div>
-    <div id="ui-layer">
-        <div id="panel-stats" class="panel">
-            <div class="stat-line"><span>SECTOR:</span><span class="blue-glow">OMEGA-9</span></div>
-            <div class="stat-line"><span>INTEGRITY:</span><span id="player-hp" class="pink-glow">100%</span></div>
-            <div class="stat-line"><span>SCORE:</span><span id="player-score" class="blue-glow">0</span></div>
-        </div>
-        <div id="panel-leaderboard" class="panel">
-            <div>ARENA LEADERBOARD</div>
-            <div id="leaderboard-target" class="leaderboard-list"></div>
-        </div>
-        <div id="panel-controls" class="panel">
-            DRIVE: [W,A,S,D] / [ARROWS]<br>
-            FIRE WEAPON: [SPACEBAR]
-        </div>
-        <div id="panel-inventory" class="panel">
-            <span>BAY ARSENAL:</span>
-            <div id="weapon-slot" class="weapon-indicator">NONE</div>
+    <div id="screen-main" class="screen-overlay">
+        <div class="menu-box">
+            <h1>CosmicKarts.io</h1>
+            <button class="btn" id="btn-to-custom">Customize Profile</button>
+            <button class="btn btn-blue" id="btn-quick-play">Instant Launch</button>
         </div>
     </div>
+
+    <div id="screen-custom" class="screen-overlay hidden">
+        <div class="menu-box">
+            <h1>Chassis Lab</h1>
+            <div class="input-group">
+                <label>Pilot Call-sign</label>
+                <input type="text" id="input-name" class="input-main" value="PILOT_ONE" maxlength="14">
+            </div>
+            <div class="input-group">
+                <label>Neon Core Drive Paint</label>
+                <div class="color-picker">
+                    <div class="color-swatch selected" data-color="#00f3ff" style="background:#00f3ff; color:#00f3ff;"></div>
+                    <div class="color-swatch" data-color="#ff007f" style="background:#ff007f; color:#ff007f;"></div>
+                    <div class="color-swatch" data-color="#39ff14" style="background:#39ff14; color:#39ff14;"></div>
+                    <div class="color-swatch" data-color="#ffaa00" style="background:#ffaa00; color:#ffaa00;"></div>
+                    <div class="color-swatch" data-color="#b026ff" style="background:#b026ff; color:#b026ff;"></div>
+                </div>
+            </div>
+            <button class="btn btn-blue" id="btn-launch-game">Deploy to Arena</button>
+        </div>
+    </div>
+
+    <div id="hud-layer" class="hidden">
+        <div id="hud-stats" class="hud-panel">
+            <div class="row"><span>SECTOR:</span><span class="neon-txt-blue">CYBER-GRID</span></div>
+            <div class="row"><span>INTEGRITY:</span><span id="stat-hp" class="neon-txt-pink">100%</span></div>
+            <div class="row"><span>SCORE:</span><span id="stat-score" class="neon-txt-blue">0</span></div>
+        </div>
+        <div id="hud-leaderboard" class="hud-panel">
+            <div style="font-size:12px; letter-spacing:1px; font-weight:bold;">ARENA RANKINGS</div>
+            <div id="leaderboard-target" class="lbl-list"></div>
+        </div>
+        <div id="hud-controls" class="hud-panel">
+            STEER: [W,A,S,D] / [ARROWS]<br>
+            FIRE CANNON: [SPACEBAR]
+        </div>
+        <div id="hud-inventory" class="hud-panel">
+            <span style="font-size:11px;">CORE PAYLOAD:</span>
+            <div id="inv-slot-weapon" class="inv-slot">STANDARD</div>
+        </div>
+    </div>
+
+    <div id="labels-container" style="position:absolute; top:0; left:0; pointer-events:none; z-index:5;"></div>
 
     <script type="module">
         import * as THREE from 'three';
 
         // ============================================================================
-        // CORE STRUCTURAL CONFIGURATION
+        // ARENA SCENE CONFIGURATION & CONSTANTS
         // ============================================================================
         const ARENA_CONFIG = {
-            radius: 250,
-            botCount: 8,
-            itemBoxCount: 12,
-            asteroidCount: 40,
-            physics: { maxSpeed: 50, acceleration: 65, friction: 1.8, turnSpeed: 3.5 }
+            radius: 200,
+            botCount: 7,
+            boxCount: 10,
+            asteroidCount: 30,
+            physics: { maxSpeed: 55, acceleration: 70, friction: 1.9, turnSpeed: 3.8 }
         };
 
         const scene = new THREE.Scene();
-        scene.fog = new THREE.FogExp2(0x020205, 0.005);
+        scene.background = new THREE.Color(0x04040c);
+        scene.fog = new THREE.FogExp2(0x04040c, 0.007);
         
         const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
         const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -132,25 +214,23 @@
         const labelContainer = document.getElementById('labels-container');
 
         const ENGINE = {
-            actors: [],
-            projectiles: [],
-            items: [],
-            asteroids: [],
-            particles: [],
-            playerRef: null,
-            clock: new THREE.Clock()
+            state: 'MENU', // MENU, CUSTOMIZE, GAMEPLAY
+            actors: [], projectiles: [], items: [], asteroids: [], particles: [],
+            playerRef: null, clock: new THREE.Clock(),
+            customName: 'PILOT_ONE', customColor: 0x00f3ff
         };
 
         // ============================================================================
-        // KEYBOARD TRANSLATION LAYER
+        // KEYBOARD SYSTEM INTERACTION LAYER
         // ============================================================================
-        const KeyController = {
+        const Inputs = {
             state: { forward: false, backward: false, left: false, right: false, fire: false },
             init() {
                 window.addEventListener('keydown', (e) => this.toggle(e, true));
                 window.addEventListener('keyup', (e) => this.toggle(e, false));
             },
             toggle(e, isDown) {
+                if (ENGINE.state !== 'GAMEPLAY') return;
                 switch(e.code) {
                     case 'KeyW': case 'ArrowUp':    this.state.forward = isDown; break;
                     case 'KeyS': case 'ArrowDown':  this.state.backward = isDown; break;
@@ -158,530 +238,43 @@
                     case 'KeyD': case 'ArrowRight': this.state.right = isDown; break;
                     case 'Space':                   this.state.fire = isDown; break;
                 }
+            },
+            clear() {
+                Object.keys(this.state).forEach(k => this.state[k] = false);
             }
         };
-        KeyController.init();
+        Inputs.init();
 
         // ============================================================================
-        // PROCEDURAL GEOMETRY CREATION
+        // GRAPHICS FACTORY (Procedural Asset Generation)
         // ============================================================================
-        const ShipGeometryFactory = {
-            createMesh(colorValue) {
+        const MeshFactory = {
+            createShip(colorHex) {
                 const group = new THREE.Group();
-                const hullGeo = new THREE.ConeGeometry(1.2, 4.5, 4);
+                
+                // Sleek central hull architecture
+                const hullGeo = new THREE.ConeGeometry(1.1, 4.2, 4);
                 hullGeo.rotateX(Math.PI / 2);
-                const hullMat = new THREE.MeshStandardMaterial({ color: 0x11121c, roughness: 0.3, metalness: 0.8 });
+                const hullMat = new THREE.MeshStandardMaterial({ color: 0x1b1b22, roughness: 0.2, metalness: 0.8 });
                 const hull = new THREE.Mesh(hullGeo, hullMat);
                 group.add(hull);
 
+                // Swept glowing aerodynamic wings
                 const wingGeo = new THREE.BufferGeometry();
                 const vertices = new Float32Array([
-                    0.0, 0.0, 0.5,    2.2, -0.2, -1.5,   0.0, 0.0, -1.0,
-                    0.0, 0.0, 0.5,   -2.2, -0.2, -1.5,   0.0, 0.0, -1.0
+                    0.0, 0.0, 0.6,    2.4, -0.1, -1.3,   0.0, 0.0, -1.0,
+                    0.0, 0.0, 0.6,   -2.4, -0.1, -1.3,   0.0, 0.0, -1.0
                 ]);
                 wingGeo.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
                 wingGeo.computeVertexNormals();
-                const wingMat = new THREE.MeshStandardMaterial({ color: colorValue, side: THREE.DoubleSide, metalness: 0.5 });
+                const wingMat = new THREE.MeshStandardMaterial({ color: colorHex, side: THREE.DoubleSide, metalness: 0.6, emissive: colorHex, emissiveIntensity: 0.2 });
                 const wings = new THREE.Mesh(wingGeo, wingMat);
                 group.add(wings);
 
-                const engineGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.6, 8);
-                engineGeo.rotateX(Math.PI / 2);
-                const engineMat = new THREE.MeshStandardMaterial({ color: 0x222538 });
-                
-                const leftEngine = new THREE.Mesh(engineGeo, engineMat); leftEngine.position.set(-0.5, 0, -2.1);
-                const rightEngine = leftEngine.clone(); rightEngine.position.x = 0.5;
-                
-                group.add(leftEngine, rightEngine);
-                return group;
-            }
-        };
-
-        // ============================================================================
-        // POLYMORPHIC BASE ACTOR CLASS
-        // ============================================================================
-        class Actor {
-            constructor(name, color, isBot = true) {
-                this.name = name;
-                this.isBot = isBot;
-                this.color = color;
-                
-                this.mesh = ShipGeometryFactory.createMesh(color);
-                scene.add(this.mesh);
-
-                this.position = this.mesh.position;
-                this.velocity = new THREE.Vector3();
-                this.heading = 0;
-                this.speed = 0;
-
-                this.health = 100;
-                this.score = 0;
-                this.weaponInventory = null;
-                this.fireCooldown = 0;
-
-                this.labelElement = document.createElement('div');
-                this.labelElement.className = 'world-label';
-                this.labelElement.innerHTML = `
-                    <div>${this.name}</div>
-                    <div class="health-bar-container"><div class="health-bar-fill ${!isBot?'player-bar':''}"></div></div>
-                `;
-                labelContainer.appendChild(this.labelElement);
-                this.healthFill = this.labelElement.querySelector('.health-bar-fill');
-
-                this.aiDecisionTimer = 0;
-                this.aiTargetPos = new THREE.Vector3();
-                this.aiState = 'WANDER'; 
-            }
-
-            update(dt, time) {
-                if (this.health <= 0) return;
-                if (this.fireCooldown > 0) this.fireCooldown -= dt;
-
-                if (!this.isBot) {
-                    this.processPlayerInputs(dt);
-                } else {
-                    this.processAIBehaviors(dt, time);
-                }
-
-                this.speed -= this.speed * ARENA_CONFIG.physics.friction * dt;
-                
-                const moveDirection = new THREE.Vector3(0, 0, 1).applyQuaternion(this.mesh.quaternion);
-                this.velocity.copy(moveDirection).multiplyScalar(this.speed);
-                this.position.addScaledVector(this.velocity, dt);
-
-                if (this.position.length() > ARENA_CONFIG.radius) {
-                    this.position.setLength(ARENA_CONFIG.radius);
-                    this.speed *= -0.3;
-                }
-
-                if (Math.abs(this.speed) > 5 && Math.random() > 0.4) {
-                    const backOffset = new THREE.Vector3(0, 0, -2.2).applyQuaternion(this.mesh.quaternion);
-                    EngineEffects.spawnParticle(this.position.clone().add(backOffset), this.color);
-                }
-
-                this.updateUIOverlays();
-            }
-
-            processPlayerInputs(dt) {
-                if (KeyController.state.left) this.heading += ARENA_CONFIG.physics.turnSpeed * dt;
-                if (KeyController.state.right) this.heading -= ARENA_CONFIG.physics.turnSpeed * dt;
-                this.mesh.rotation.y = this.heading;
-
-                if (KeyController.state.forward) this.speed += ARENA_CONFIG.physics.acceleration * dt;
-                if (KeyController.state.backward) this.speed -= ARENA_CONFIG.physics.acceleration * dt;
-                this.speed = THREE.MathUtils.clamp(this.speed, -ARENA_CONFIG.physics.maxSpeed*0.4, ARENA_CONFIG.physics.maxSpeed);
-
-                if (KeyController.state.fire && this.fireCooldown <= 0) {
-                    this.executeWeaponSystem();
-                }
-            }
-
-            processAIBehaviors(dt, time) {
-                this.aiDecisionTimer -= dt;
-                if (this.aiDecisionTimer <= 0) {
-                    this.aiDecisionTimer = 0.5 + Math.random() * 1.0;
-                    this.evaluateEnvironmentContext();
-                }
-
-                const localTarget = this.aiTargetPos.clone().sub(this.position);
-                const targetAngle = Math.atan2(localTarget.x, localTarget.z);
-                
-                let angleDiff = targetAngle - this.heading;
-                angleDiff = Math.atan2(Math.sin(angleDiff), Math.cos(angleDiff));
-
-                const rotStep = ARENA_CONFIG.physics.turnSpeed * 0.8 * dt;
-                this.heading += THREE.MathUtils.clamp(angleDiff, -rotStep, rotStep);
-                this.mesh.rotation.y = this.heading;
-
-                if (Math.abs(angleDiff) < 0.6) {
-                    this.speed += ARENA_CONFIG.physics.acceleration * 0.8 * dt;
-                }
-                this.speed = THREE.MathUtils.clamp(this.speed, 0, ARENA_CONFIG.physics.maxSpeed * 0.7);
-
-                if (this.aiState === 'ATTACK' && this.fireCooldown <= 0 && Math.abs(angleDiff) < 0.3) {
-                    if (Math.random() > 0.4) this.executeWeaponSystem();
-                }
-            }
-
-            evaluateEnvironmentContext() {
-                if (this.weaponInventory) {
-                    let nearestEnemy = null;
-                    let minDist = 120;
-                    ENGINE.actors.forEach(actor => {
-                        if (actor !== this && actor.health > 0) {
-                            const d = this.position.distanceTo(actor.position);
-                            if (d < minDist) { minDist = d; nearestEnemy = actor; }
-                        }
-                    });
-                    if (nearestEnemy) {
-                        this.aiState = 'ATTACK';
-                        this.aiTargetPos.copy(nearestEnemy.position);
-                        return;
-                    }
-                }
-
-                let nearestBox = null;
-                let minBoxDist = 150;
-                ENGINE.items.forEach(box => {
-                    if (box.mesh.visible) {
-                        const d = this.position.distanceTo(box.mesh.position);
-                        if (d < minBoxDist) { minBoxDist = d; nearestBox = box; }
-                    }
-                });
-
-                if (nearestBox) {
-                    this.aiState = 'SEEK_ITEM';
-                    this.aiTargetPos.copy(nearestBox.mesh.position);
-                    return;
-                }
-
-                this.aiState = 'WANDER';
-                const wanderAngle = Math.random() * Math.PI * 2;
-                this.aiTargetPos.set(Math.cos(wanderAngle)*80, 0.5, Math.sin(wanderAngle)*80);
-            }
-
-            executeWeaponSystem() {
-                this.fireCooldown = 0.3;
-                const headingVector = new THREE.Vector3(0,0,1).applyQuaternion(this.mesh.quaternion);
-                const barrelPos = this.position.clone().addScaledVector(headingVector, 2.2);
-
-                let isHeavy = false;
-                if (this.weaponInventory === 'HEAVY_BARREL') {
-                    isHeavy = true;
-                    this.fireCooldown = 0.6;
-                    this.weaponInventory = null;
-                    if (!this.isBot) {
-                        const slot = document.getElementById('weapon-slot');
-                        slot.innerText = "NONE"; slot.className = "weapon-indicator";
-                    }
-                }
-                ENGINE.projectiles.push(new Projectile(barrelPos, headingVector, this, isHeavy));
-            }
-
-            takeDamage(amount, attacker) {
-                if (this.health <= 0) return;
-                this.health -= amount;
-                for (let i = 0; i < 8; i++) EngineEffects.spawnParticle(this.position, 0xff0000);
-
-                if (this.health <= 0) {
-                    this.health = 0;
-                    this.mesh.visible = false;
-                    this.labelElement.style.display = 'none';
-                    for (let i = 0; i < 30; i++) EngineEffects.spawnParticle(this.position, this.color);
-                    if (attacker && attacker !== this) attacker.score += 500;
-                    setTimeout(() => this.respawn(), 6000);
-                }
-            }
-
-            respawn() {
-                this.health = 100;
-                this.speed = 0;
-                const angle = Math.random() * Math.PI * 2;
-                const spawnRadius = Math.random() * (ARENA_CONFIG.radius * 0.6);
-                this.position.set(Math.cos(angle)*spawnRadius, 0.5, Math.sin(angle)*spawnRadius);
-                this.mesh.visible = true;
-                this.labelElement.style.display = 'flex';
-                this.weaponInventory = null;
-            }
-
-            updateUIOverlays() {
-                this.healthFill.style.width = `${this.health}%`;
-                const screenPos = this.position.clone().add(new THREE.Vector3(0, 3, 0));
-                screenPos.project(camera);
-
-                const x = (screenPos.x * .5 + .5) * window.innerWidth;
-                const y = (-(screenPos.y * .5) + .5) * window.innerHeight;
-
-                if(screenPos.z > 1) {
-                    this.labelElement.style.display = 'none';
-                } else {
-                    this.labelElement.style.display = 'flex';
-                    this.labelElement.style.left = `${x}px`;
-                    this.labelElement.style.top = `${y}px`;
-                }
-            }
-        }
-
-        // ============================================================================
-        // WEAPONS AND PROJECTILES MODULE
-        // ============================================================================
-        class Projectile {
-            constructor(pos, dir, owner, isHeavy = false) {
-                this.owner = owner;
-                this.isHeavy = isHeavy;
-                this.dir = dir.clone().normalize();
-                this.speed = isHeavy ? 80 : 120;
-                this.lifespan = 1.8;
-
-                const geo = isHeavy ? new THREE.SphereGeometry(0.5, 8, 8) : new THREE.CylinderGeometry(0.08, 0.08, 1.2, 4);
-                if(!isHeavy) geo.rotateX(Math.PI/2);
-                
-                const mat = new THREE.MeshBasicMaterial({ color: isHeavy ? 0x39ff14 : owner.color });
-                this.mesh = new THREE.Mesh(geo, mat);
-                this.mesh.position.copy(pos);
-                scene.add(this.mesh);
-            }
-            update(dt) {
-                this.mesh.position.addScaledVector(this.dir, this.speed * dt);
-                this.lifespan -= dt;
-                if(Math.random() > 0.5) {
-                    EngineEffects.spawnParticle(this.mesh.position, this.isHeavy ? 0x39ff14 : 0xffffff);
-                }
-            }
-            destroy() {
-                scene.remove(this.mesh);
-                this.mesh.geometry.dispose();
-                this.mesh.material.dispose();
-            }
-        }
-
-        // ============================================================================
-        // MAP OBJECTS AND OBSTACLES
-        // ============================================================================
-        class ItemBox {
-            constructor(x, z) {
-                this.mesh = new THREE.Group();
-                const boxGeo = new THREE.BoxGeometry(1.6, 1.6, 1.6);
-                const boxMat = new THREE.MeshStandardMaterial({ color: 0x39ff14, wireframe: true, emissive: 0x39ff14, emissiveIntensity: 0.5 });
-                this.mesh.add(new THREE.Mesh(boxGeo, boxMat));
-                this.mesh.position.set(x, 1.2, z);
-                scene.add(this.mesh);
-                this.cooldown = 0;
-            }
-            update(dt) {
-                if (this.cooldown > 0) {
-                    this.cooldown -= dt;
-                    if (this.cooldown <= 0) this.mesh.visible = true;
-                } else {
-                    this.mesh.rotation.x += 1.2 * dt;
-                    this.mesh.rotation.y += 0.8 * dt;
-                }
-            }
-        }
-
-        class Asteroid {
-            constructor() {
-                const radius = 3 + Math.random() * 6;
-                const geo = new THREE.DodecahedronGeometry(radius, 1);
-                
-                const posAttr = geo.attributes.position;
-                for (let i = 0; i < posAttr.count; i++) {
-                    posAttr.setX(i, posAttr.getX(i) + (Math.random() - 0.5) * (radius * 0.25));
-                    posAttr.setY(i, posAttr.getY(i) + (Math.random() - 0.5) * (radius * 0.25));
-                    posAttr.setZ(i, posAttr.getZ(i) + (Math.random() - 0.5) * (radius * 0.25));
-                }
-                geo.computeVertexNormals();
-
-                const mat = new THREE.MeshStandardMaterial({ color: 0x252530, roughness: 0.9, metalness: 0.1 });
-                this.mesh = new THREE.Mesh(geo, mat);
-                
-                const angle = Math.random() * Math.PI * 2;
-                const dist = 40 + Math.random() * (ARENA_CONFIG.radius - 60);
-                this.mesh.position.set(Math.cos(angle)*dist, 0, Math.sin(angle)*dist);
-                
-                this.radius = radius;
-                this.rotSpeed = new THREE.Vector3((Math.random()-0.5)*0.2, (Math.random()-0.5)*0.2, (Math.random()-0.5)*0.2);
-                scene.add(this.mesh);
-            }
-            update(dt) {
-                this.mesh.rotation.x += this.rotSpeed.x * dt;
-                this.mesh.rotation.y += this.rotSpeed.y * dt;
-            }
-        }
-
-        // ============================================================================
-        // RECYCLABLE PARTICLE MANAGEMENT
-        // ============================================================================
-        const EngineEffects = {
-            spawnParticle(pos, color) {
-                const geo = new THREE.BoxGeometry(0.25, 0.25, 0.25);
-                const mat = new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 1 });
-                const mesh = new THREE.Mesh(geo, mat);
-                mesh.position.copy(pos);
-                scene.add(mesh);
-
-                ENGINE.particles.push({
-                    mesh: mesh,
-                    vel: new THREE.Vector3((Math.random()-0.5)*6, (Math.random()-0.5)*6, (Math.random()-0.5)*6),
-                    life: 0.5
-                });
-            },
-            update(dt) {
-                for (let i = ENGINE.particles.length - 1; i >= 0; i--) {
-                    const p = ENGINE.particles[i];
-                    p.mesh.position.addScaledVector(p.vel, dt);
-                    p.life -= dt;
-                    p.mesh.material.opacity = p.life / 0.5;
-                    if (p.life <= 0) {
-                        scene.remove(p.mesh);
-                        p.mesh.geometry.dispose();
-                        p.mesh.material.dispose();
-                        ENGINE.particles.splice(i, 1);
-                    }
-                }
-            }
-        };
-
-        // ============================================================================
-        // SYSTEM ENGINE SETUP
-        // ============================================================================
-        function setupWorldLayout() {
-            scene.add(new THREE.AmbientLight(0x1a1a2e, 1.8));
-            const sun = new THREE.DirectionalLight(0xffffff, 2.0);
-            sun.position.set(100, 150, 50);
-            scene.add(sun);
-
-            const ringGeo = new THREE.RingGeometry(ARENA_CONFIG.radius, ARENA_CONFIG.radius + 1.5, 64);
-            ringGeo.rotateX(-Math.PI/2);
-            const ringMat = new THREE.MeshBasicMaterial({ color: 0xff007f, side: THREE.DoubleSide });
-            const boundaryRing = new THREE.Mesh(ringGeo, ringMat);
-            boundaryRing.position.y = 0.1;
-            scene.add(boundaryRing);
-
-            const starsGeo = new THREE.BufferGeometry();
-            const positions = new Float32Array(2500 * 3);
-            for(let i=0; i<2500*3; i++) positions[i] = (Math.random()-0.5)*700;
-            starsGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-            scene.add(new THREE.Points(starsGeo, new THREE.PointsMaterial({ size: 0.7, color: 0xffffff })));
-
-            for(let i=0; i<ARENA_CONFIG.asteroidCount; i++) ENGINE.asteroids.push(new Asteroid());
-            for(let i=0; i<ARENA_CONFIG.itemBoxCount; i++) {
-                const a = (i / ARENA_CONFIG.itemBoxCount) * Math.PI * 2;
-                const r = 50 + Math.random() * 120;
-                ENGINE.items.push(new ItemBox(Math.cos(a)*r, Math.sin(a)*r));
-            }
-
-            const player = new Actor("PLAYER_ONE (YOU)", 0x00f3ff, false);
-            ENGINE.playerRef = player;
-            ENGINE.actors.push(player);
-
-            const botNames = ["X-CRUSADER", "NEBULA_BOY", "VOID_DRIFTER", "QUANTUM_KART", "COSMO_PUNK", "CHRONOS", "ASTRO_STRIKER", "Z-SHADOW"];
-            for(let i=0; i<ARENA_CONFIG.botCount; i++) {
-                const bot = new Actor(botNames[i] || `BOT_${i}`, 0xff007f, true);
-                const sa = Math.random() * Math.PI * 2; const sr = 30 + Math.random()*100;
-                bot.position.set(Math.cos(sa)*sr, 0.5, Math.sin(sa)*sr);
-                ENGINE.actors.push(bot);
-            }
-        }
-
-        // ============================================================================
-        // COLLISION RESOLUTION PIPELINES
-        // ============================================================================
-        function processCollisions() {
-            for (let pIdx = ENGINE.projectiles.length - 1; pIdx >= 0; pIdx--) {
-                const proj = ENGINE.projectiles[pIdx];
-                let hitRegistered = false;
-
-                for (let aIdx = 0; aIdx < ENGINE.actors.length; aIdx++) {
-                    const actor = ENGINE.actors[aIdx];
-                    if (actor.health > 0 && actor !== proj.owner) {
-                        if (proj.mesh.position.distanceTo(actor.position) < 2.0) {
-                            actor.takeDamage(proj.isHeavy ? 45 : 15, proj.owner);
-                            hitRegistered = true; break;
-                        }
-                    }
-                }
-
-                if (!hitRegistered) {
-                    for(let ast of ENGINE.asteroids) {
-                        if(proj.mesh.position.distanceTo(ast.mesh.position) < ast.radius) {
-                            hitRegistered = true; break;
-                        }
-                    }
-                }
-
-                if (hitRegistered || proj.lifespan <= 0) {
-                    proj.destroy();
-                    ENGINE.projectiles.splice(pIdx, 1);
-                }
-            }
-
-            ENGINE.actors.forEach(actor => {
-                if (actor.health <= 0) return;
-                ENGINE.items.forEach(box => {
-                    if (box.mesh.visible && actor.position.distanceTo(box.mesh.position) < 2.2) {
-                        box.mesh.visible = false;
-                        box.cooldown = 7.0;
-                        actor.weaponInventory = 'HEAVY_BARREL';
-                        if (actor === ENGINE.playerRef) {
-                            const slot = document.getElementById('weapon-slot');
-                            slot.innerText = "PLASMA BOOM"; slot.className = "weapon-indicator loaded";
-                        }
-                    }
-                });
-
-                ENGINE.asteroids.forEach(ast => {
-                    const d = actor.position.distanceTo(ast.mesh.position);
-                    const minD = ast.radius + 1.2;
-                    if (d < minD) {
-                        const pushDir = actor.position.clone().sub(ast.mesh.position).normalize();
-                        actor.position.copy(ast.mesh.position).addScaledVector(pushDir, minD);
-                        actor.speed *= -0.4;
-                    }
-                });
-            });
-        }
-
-        function refreshLeaderboardHUD() {
-            const ranking = [...ENGINE.actors].sort((a,b) => b.score - a.score);
-            const target = document.getElementById('leaderboard-target');
-            target.innerHTML = '';
-            
-            ranking.slice(0, 5).forEach((actor, idx) => {
-                const row = document.createElement('div');
-                row.className = `leaderboard-row ${!actor.isBot ? 'player' : ''}`;
-                row.innerHTML = `<span>${idx+1}. ${actor.name}</span><span>${actor.score}</span>`;
-                target.appendChild(row);
-            });
-
-            if (ENGINE.playerRef) {
-                document.getElementById('player-hp').innerText = `${ENGINE.playerRef.health}%`;
-                document.getElementById('player-score').innerText = ENGINE.playerRef.score;
-            }
-        }
-
-        // ============================================================================
-        // CORE RUNTIME LOOP EXECUTION
-        // ============================================================================
-        setupWorldLayout();
-
-        function renderFrame(timestamp) {
-            requestAnimationFrame(renderFrame);
-
-            let dt = ENGINE.clock.getDelta();
-            if (dt > 0.1) dt = 0.1;
-
-            ENGINE.actors.forEach(actor => actor.update(dt, timestamp / 1000));
-            ENGINE.projectiles.forEach(p => p.update(dt));
-            ENGINE.items.forEach(b => b.update(dt));
-            ENGINE.asteroids.forEach(a => a.update(dt));
-            EngineEffects.update(dt);
-
-            processCollisions();
-            refreshLeaderboardHUD();
-
-            if (ENGINE.playerRef && ENGINE.playerRef.health > 0) {
-                const targetCamOffset = new THREE.Vector3(0, 5, -12).applyQuaternion(ENGINE.playerRef.mesh.quaternion);
-                const idealCamPos = ENGINE.playerRef.position.clone().add(targetCamOffset);
-                camera.position.lerp(idealCamPos, 0.08 * (dt * 60));
-                
-                const forwardLookOffset = new THREE.Vector3(0, 1, 5).applyQuaternion(ENGINE.playerRef.mesh.quaternion);
-                camera.lookAt(ENGINE.playerRef.position.clone().add(forwardLookOffset));
-            } else if (ENGINE.playerRef) {
-                camera.position.lerp(new THREE.Vector3(0, 80, -100), 0.02);
-                camera.lookAt(new THREE.Vector3(0,0,0));
-            }
-
-            renderer.render(scene, camera);
-        }
-
-        window.addEventListener('resize', () => {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        });
-
-        requestAnimationFrame(renderFrame);
-    </script>
-</body>
-</html>
+                // Engine exhaust nodes
+                const engGeo = new THREE.CylinderGeometry(0.25, 0.25, 0.5, 8);
+                engGeo.rotateX(Math.PI / 2);
+                const engMat = new THREE.MeshStandardMaterial({ color: 0x0a0a10, metalness: 0.9 });
+                const leftEng = new THREE.Mesh(engGeo, engMat); leftEng.position.set(-0.4, 0, -1.9);
+                const rightEng = leftEng.clone(); rightEng.position.x = 0.4;
+                group.
